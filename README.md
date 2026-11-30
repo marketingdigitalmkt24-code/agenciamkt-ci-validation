@@ -14,6 +14,8 @@ Este repositório público hospeda somente a automação de validação. O códi
 - Depois de build + verificação de prerender + lint SEO focado + testes passarem, registra o SHA no cache, mesmo que o lint geral legado continue falhando. Assim, evita repetir a mesma execução a cada 15 minutos. SHA novo reabre todos os checks, incluindo lint geral.
 - O acionamento manual continua disponível apenas como opção de diagnóstico, aceitando um SHA específico. Não é necessário para o fluxo normal.
 
+- O verificador de prerender agora exige sete guias educacionais estáticos, incluindo o guia de crescimento no Instagram integrado à PR #130.
+
 ## Configuração obrigatória (uma vez)
 
 1. Crie um fine-grained personal access token com expiração adequada.
