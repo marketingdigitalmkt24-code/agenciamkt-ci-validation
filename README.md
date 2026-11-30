@@ -18,6 +18,8 @@ Este repositório público hospeda somente a automação de validação. O códi
 
 - A verificação do guia também confere que a dataModified do Article JSON-LD estática corresponde à data de atualização visível.
 
+- Última validação completa concluída: run #46414381760, SHA privado `6fe8dd60c848fdbc4c63ab5a471c6369d3fabc34` (npm ci, build, prerender, SEO scoped lint, Node/Bun tests e cache passaram). O lint geral legado e o monitor live são informativos; o relatório live dessa execução encontrou 33 canonicals da produção ainda não atualizados (27 hubs estaduais e 6 municipais), aguardando merge/deploy autorizado.
+
 ## Configuração obrigatória (uma vez)
 
 1. Crie um fine-grained personal access token com expiração adequada.
