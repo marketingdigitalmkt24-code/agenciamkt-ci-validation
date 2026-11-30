@@ -77,11 +77,13 @@ jobs:
         run: npm ci
 
       - name: Build
+        id: build
         if: always() && steps.validated-cache.outputs.cache-hit != 'true'
         working-directory: private-source
         run: npm run build
 
       - name: Lint
+        id: lint
         if: always() && steps.validated-cache.outputs.cache-hit != 'true'
         working-directory: private-source
         run: npm run lint
@@ -91,11 +93,13 @@ jobs:
         run: npm install --global bun@1.2.0
 
       - name: SEO scoped lint
+        id: seo-scoped-lint
         if: always() && steps.validated-cache.outputs.cache-hit != 'true'
         working-directory: private-source
         run: npx eslint src/pages/landing/SeguidoresReaisInstagram.tsx scripts/seo-autovalidation.mjs scripts/sitemap-utils.mjs scripts/sitemap-utils.test.mjs scripts/verifyMunicipalPrerender.mjs vite.config.ts
 
       - name: Tests
+        id: tests
         if: always() && steps.validated-cache.outputs.cache-hit != 'true'
         working-directory: private-source
         run: npm test
