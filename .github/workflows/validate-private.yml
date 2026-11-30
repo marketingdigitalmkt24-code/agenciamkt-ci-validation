@@ -124,7 +124,7 @@ jobs:
           retention-days: 7
 
       - name: Save successful-validation marker
-        if: steps.build.outcome == 'success' && steps.seo-scoped-lint.outcome == 'success' && steps.tests.outcome == 'success' && steps.validated-cache.outputs.cache-hit != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.seo-scoped-lint.outcome == 'success' && steps.tests.outcome == 'success' && steps.validated-cache.outputs.cache-hit != 'true'
         shell: bash
         env:
           PRIVATE_COMMIT_SHA: ${{ steps.resolve.outputs.sha }}
