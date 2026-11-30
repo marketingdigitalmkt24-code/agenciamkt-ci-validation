@@ -86,6 +86,15 @@ jobs:
         working-directory: private-source
         run: npm run lint
 
+      - name: Install Bun runtime
+        if: always() && steps.validated-cache.outputs.cache-hit != 'true'
+        run: npm install --global bun@1.2.0
+
+      - name: SEO scoped lint
+        if: always() && steps.validated-cache.outputs.cache-hit != 'true'
+        working-directory: private-source
+        run: npx eslint src/pages/landing/SeguidoresReaisInstagram.tsx scripts/seo-autovalidation.mjs scripts/sitemap-utils.mjs scripts/sitemap-utils.test.mjs scripts/verifyMunicipalPrerender.mjs vite.config.ts
+
       - name: Tests
         if: always() && steps.validated-cache.outputs.cache-hit != 'true'
         working-directory: private-source
@@ -108,13 +117,26 @@ jobs:
           key: private-seo-validated-${{ steps.resolve.outputs.sha }}
 
       - name: Report result
-        if: success()
+        if: always()
         env:
           PRIVATE_COMMIT_SHA: ${{ steps.resolve.outputs.sha }}
           CACHE_HIT: ${{ steps.validated-cache.outputs.cache-hit }}
+          BUILD_RESULT: ${{ steps.build.outcome }}
+          LINT_RESULT: ${{ steps.lint.outcome }}
+          SEO_LINT_RESULT: ${{ steps.seo-scoped-lint.outcome }}
+          TEST_RESULT: ${{ steps.tests.outcome }}
         run: |
+          {
+            echo "### Private SEO validation"
+            echo "- Source SHA: `$PRIVATE_COMMIT_SHA`"
+            echo "- Build: $BUILD_RESULT"
+            echo "- Full lint: $LINT_RESULT"
+            echo "- SEO scoped lint: $SEO_LINT_RESULT"
+            echo "- Tests: $TEST_RESULT"
+          } >> "$GITHUB_STEP_SUMMARY"
           if [[ "$CACHE_HIT" == "true" ]]; then
             echo "ALREADY_VALIDATED_PRIVATE_COMMIT=$PRIVATE_COMMIT_SHA"
           else
-            echo "VALIDATED_PRIVATE_COMMIT=$PRIVATE_COMMIT_SHA"
+            echo "PRIVATE_COMMIT_SHA=$PRIVATE_COMMIT_SHA"
+            echo "BUILD=$BUILD_RESULT FULL_LINT=$LINT_RESULT SEO_SCOPED_LINT=$SEO_LINT_RESULT TESTS=$TEST_RESULT"
           fi
