@@ -16,6 +16,8 @@ Este repositório público hospeda somente a automação de validação. O códi
 
 - O verificador de prerender agora exige sete guias educacionais estáticos, incluindo o guia de crescimento no Instagram integrado à PR #130.
 
+- A verificação do guia também confere que a dataModified do Article JSON-LD estática corresponde à data de atualização visível.
+
 ## Configuração obrigatória (uma vez)
 
 1. Crie um fine-grained personal access token com expiração adequada.
