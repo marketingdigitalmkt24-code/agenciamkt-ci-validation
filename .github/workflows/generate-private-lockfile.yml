@@ -1,0 +1,55 @@
+name: Generate synchronized private lockfile
+
+on:
+  workflow_dispatch:
+    inputs:
+      private_commit_sha:
+        description: Exact private repository commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  generate-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate commit SHA
+        shell: bash
+        run: |
+          if [[ ! "${{ inputs.private_commit_sha }}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid commit SHA"
+            exit 1
+          fi
+
+      - name: Checkout exact private commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: marketingdigitalmkt24-code/comprar-seguidores-instagram
+          ref: ${{ inputs.private_commit_sha }}
+          token: ${{ secrets.PRIVATE_REPO_READ_TOKEN }}
+          path: private-source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+
+      - name: Regenerate lockfile without installing packages or running scripts
+        working-directory: private-source
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Verify lockfile synchronization
+        working-directory: private-source
+        run: npm ci --ignore-scripts --no-audit --no-fund --dry-run
+
+      - name: Upload generated package-lock.json
+        uses: actions/upload-artifact@0b7f8abb1508181956e8e162db84b466c27e18ce
+        with:
+          name: synchronized-package-lock
+          path: private-source/package-lock.json
+          if-no-files-found: error
+          retention-days: 3
