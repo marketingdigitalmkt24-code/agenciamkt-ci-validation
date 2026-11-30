@@ -1,0 +1,71 @@
+name: Validate private SEO project
+
+on:
+  workflow_dispatch:
+    inputs:
+      private_commit_sha:
+        description: "Exact 40-character commit SHA from comprar-seguidores-instagram"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-seo-validation-${{ inputs.private_commit_sha }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Build, lint and tests (private source)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate requested commit SHA
+        shell: bash
+        env:
+          PRIVATE_COMMIT_SHA: ${{ inputs.private_commit_sha }}
+        run: |
+          if [[ ! "$PRIVATE_COMMIT_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "::error::Informe um SHA completo de 40 caracteres."
+            exit 1
+          fi
+
+      - name: Checkout exact private commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: marketingdigitalmkt24-code/comprar-seguidores-instagram
+          ref: ${{ inputs.private_commit_sha }}
+          token: ${{ secrets.PRIVATE_REPO_READ_TOKEN }}
+          path: private-source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caefa7d7e8e3d6f2f4a9a1e7a7d1d
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: private-source/package-lock.json
+
+      - name: Install dependencies
+        working-directory: private-source
+        run: npm ci
+
+      - name: Build
+        working-directory: private-source
+        run: npm run build
+
+      - name: Lint
+        working-directory: private-source
+        run: npm run lint
+
+      - name: Tests
+        working-directory: private-source
+        run: npm test
+
+      - name: Report validated commit
+        if: success()
+        env:
+          PRIVATE_COMMIT_SHA: ${{ inputs.private_commit_sha }}
+        run: echo "VALIDATED_PRIVATE_COMMIT=$PRIVATE_COMMIT_SHA"
