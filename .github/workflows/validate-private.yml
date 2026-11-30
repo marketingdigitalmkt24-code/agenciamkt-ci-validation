@@ -152,7 +152,7 @@ jobs:
         run: |
           {
             echo "### Private SEO validation"
-            echo "- Source SHA: `$PRIVATE_COMMIT_SHA`"
+            echo "- Source SHA: $PRIVATE_COMMIT_SHA""
             echo "- Dependency install: $INSTALL_RESULT"
             echo "- Build: $BUILD_RESULT"
             echo "- Full lint: $LINT_RESULT"
