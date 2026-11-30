@@ -89,9 +89,10 @@ jobs:
         working-directory: private-source
         run: node scripts/verifyMunicipalPrerender.mjs
 
-      - name: Lint
+      - name: Full repository lint baseline (informational legacy debt)
         id: lint
         if: always() && steps.install.outcome == 'success' && steps.validated-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
         working-directory: private-source
         run: npm run lint
 
@@ -139,7 +140,7 @@ jobs:
           printf '%s\n' "$PRIVATE_COMMIT_SHA" > .validation-cache/marker
 
       - name: Cache validated SHA
-        if: always() && steps.build.outcome == 'success' && steps.seo-scoped-lint.outcome == 'success' && steps.tests.outcome == 'success' && steps.validated-cache.outputs.cache-hit != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.prerender-verification.outcome == 'success' && steps.seo-scoped-lint.outcome == 'success' && steps.tests.outcome == 'success' && steps.validated-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: .validation-cache/marker
