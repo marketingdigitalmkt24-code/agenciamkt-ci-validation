@@ -1,47 +1,68 @@
 name: Validate private SEO project
 
 on:
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       private_commit_sha:
-        description: "Exact 40-character commit SHA from comprar-seguidores-instagram"
-        required: true
+        description: "Optional exact 40-character SHA; leave blank to validate the latest project branch"
+        required: false
         type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: private-seo-validation-${{ inputs.private_commit_sha }}
+  group: private-seo-validation
   cancel-in-progress: false
 
 jobs:
   validate:
     name: Build, lint and tests (private source)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
-      - name: Validate requested commit SHA
+      - name: Resolve exact private commit
+        id: resolve
         shell: bash
         env:
-          PRIVATE_COMMIT_SHA: ${{ inputs.private_commit_sha }}
+          PRIVATE_COMMIT_SHA_INPUT: ${{ inputs.private_commit_sha }}
+          PRIVATE_REPO_READ_TOKEN: ${{ secrets.PRIVATE_REPO_READ_TOKEN }}
         run: |
+          set -euo pipefail
+          if [[ -n "${PRIVATE_COMMIT_SHA_INPUT:-}" ]]; then
+            PRIVATE_COMMIT_SHA="$PRIVATE_COMMIT_SHA_INPUT"
+          else
+            PRIVATE_COMMIT_SHA="$(git ls-remote "https://x-access-token:${PRIVATE_REPO_READ_TOKEN}@github.com/marketingdigitalmkt24-code/comprar-seguidores-instagram.git" "refs/heads/fix/synchronize-package-lock-pr130" | awk 'NR==1 {print $1}')"
+          fi
           if [[ ! "$PRIVATE_COMMIT_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
-            echo "::error::Informe um SHA completo de 40 caracteres."
+            echo "::error::Não foi possível resolver um SHA privado válido."
             exit 1
           fi
+          echo "sha=$PRIVATE_COMMIT_SHA" >> "$GITHUB_OUTPUT"
+          echo "Resolved private source SHA: $PRIVATE_COMMIT_SHA"
+
+      - name: Restore successful-validation marker
+        id: validated-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .validation-cache/marker
+          key: private-seo-validated-${{ steps.resolve.outputs.sha }}
 
       - name: Checkout exact private commit
+        if: steps.validated-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: marketingdigitalmkt24-code/comprar-seguidores-instagram
-          ref: ${{ inputs.private_commit_sha }}
+          ref: ${{ steps.resolve.outputs.sha }}
           token: ${{ secrets.PRIVATE_REPO_READ_TOKEN }}
           path: private-source
           persist-credentials: false
           fetch-depth: 1
 
       - name: Set up Node.js
+        if: steps.validated-cache.outputs.cache-hit != 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -49,23 +70,49 @@ jobs:
           cache-dependency-path: private-source/package-lock.json
 
       - name: Install dependencies
+        if: steps.validated-cache.outputs.cache-hit != 'true'
         working-directory: private-source
         run: npm ci
 
       - name: Build
+        if: steps.validated-cache.outputs.cache-hit != 'true'
         working-directory: private-source
         run: npm run build
 
       - name: Lint
+        if: steps.validated-cache.outputs.cache-hit != 'true'
         working-directory: private-source
         run: npm run lint
 
       - name: Tests
+        if: steps.validated-cache.outputs.cache-hit != 'true'
         working-directory: private-source
         run: npm test
 
-      - name: Report validated commit
+      - name: Save successful-validation marker
+        if: success() && steps.validated-cache.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          PRIVATE_COMMIT_SHA: ${{ steps.resolve.outputs.sha }}
+        run: |
+          mkdir -p .validation-cache
+          printf '%s\n' "$PRIVATE_COMMIT_SHA" > .validation-cache/marker
+
+      - name: Cache validated SHA
+        if: success() && steps.validated-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .validation-cache/marker
+          key: private-seo-validated-${{ steps.resolve.outputs.sha }}
+
+      - name: Report result
         if: success()
         env:
-          PRIVATE_COMMIT_SHA: ${{ inputs.private_commit_sha }}
-        run: echo "VALIDATED_PRIVATE_COMMIT=$PRIVATE_COMMIT_SHA"
+          PRIVATE_COMMIT_SHA: ${{ steps.resolve.outputs.sha }}
+          CACHE_HIT: ${{ steps.validated-cache.outputs.cache-hit }}
+        run: |
+          if [[ "$CACHE_HIT" == "true" ]]; then
+            echo "ALREADY_VALIDATED_PRIVATE_COMMIT=$PRIVATE_COMMIT_SHA"
+          else
+            echo "VALIDATED_PRIVATE_COMMIT=$PRIVATE_COMMIT_SHA"
+          fi
