@@ -8,8 +8,9 @@ Este repositório público hospeda somente a automação de validação. O códi
 ## Automação contínua
 
 - O workflow também executa automaticamente quando há commit no repositório executor (push em main) e consulta a cada 15 minutos o HEAD da branch privada `fix/synchronize-package-lock-pr130`.
-- Quando encontra um SHA novo, executa `npm ci`, `npm run build`, lint geral, lint focado nos arquivos SEO tocados e `npm test` no commit exato. Os checks são independentes para que falhas no lint não impeçam os testes. Bun é instalado em versão fixada para os testes que usam Bun.
-- Depois de build + verificação de prerender + lint SEO focado + testes passarem, registra o SHA no cache, mesmo que o lint geral de legado continue falhando. Assim, evita repetir a mesma execução a cada 15 minutos. SHA novo reabre todos os checks, incluindo lint geral.
+- Quando encontra um SHA novo, executa `npm ci`, `npm run build`, verificação de prerender, lint geral, lint focado nos arquivos SEO tocados e `npm test` no commit exato. Os checks são independentes para que falhas no lint não impeçam os testes. Bun é instalado em versão fixada para os testes que usam Bun.
+- O lint geral legado é informativo e não bloqueia o resultado do job enquanto a dívida antiga é tratada; seu resultado continua explícito no resumo. Build, prerender, lint SEO focado e testes continuam bloqueantes.
+- Depois de build + verificação de prerender + lint SEO focado + testes passarem, registra o SHA no cache, mesmo que o lint geral legado continue falhando. Assim, evita repetir a mesma execução a cada 15 minutos. SHA novo reabre todos os checks, incluindo lint geral.
 - O acionamento manual continua disponível apenas como opção de diagnóstico, aceitando um SHA específico. Não é necessário para o fluxo normal.
 
 ## Configuração obrigatória (uma vez)
