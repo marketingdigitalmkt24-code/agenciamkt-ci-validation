@@ -83,6 +83,12 @@ jobs:
         working-directory: private-source
         run: npm run build
 
+      - name: Verify municipal and state prerender
+        id: prerender-verification
+        if: always() && steps.install.outcome == 'success' && steps.build.outcome == 'success' && steps.validated-cache.outputs.cache-hit != 'true'
+        working-directory: private-source
+        run: node scripts/verifyMunicipalPrerender.mjs
+
       - name: Lint
         id: lint
         if: always() && steps.install.outcome == 'success' && steps.validated-cache.outputs.cache-hit != 'true'
@@ -124,7 +130,7 @@ jobs:
           retention-days: 7
 
       - name: Save successful-validation marker
-        if: always() && steps.build.outcome == 'success' && steps.seo-scoped-lint.outcome == 'success' && steps.tests.outcome == 'success' && steps.validated-cache.outputs.cache-hit != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.prerender-verification.outcome == 'success' && steps.seo-scoped-lint.outcome == 'success' && steps.tests.outcome == 'success' && steps.validated-cache.outputs.cache-hit != 'true'
         shell: bash
         env:
           PRIVATE_COMMIT_SHA: ${{ steps.resolve.outputs.sha }}
@@ -146,6 +152,7 @@ jobs:
           CACHE_HIT: ${{ steps.validated-cache.outputs.cache-hit }}
           INSTALL_RESULT: ${{ steps.install.outcome }}
           BUILD_RESULT: ${{ steps.build.outcome }}
+          PRERENDER_RESULT: ${{ steps.prerender-verification.outcome }}
           LINT_RESULT: ${{ steps.lint.outcome }}
           SEO_LINT_RESULT: ${{ steps.seo-scoped-lint.outcome }}
           TEST_RESULT: ${{ steps.tests.outcome }}
@@ -155,6 +162,7 @@ jobs:
             echo "- Source SHA: $PRIVATE_COMMIT_SHA""
             echo "- Dependency install: $INSTALL_RESULT"
             echo "- Build: $BUILD_RESULT"
+            echo "- Prerender verification: $PRERENDER_RESULT"
             echo "- Full lint: $LINT_RESULT"
             echo "- SEO scoped lint: $SEO_LINT_RESULT"
             echo "- Tests: $TEST_RESULT"
@@ -163,5 +171,5 @@ jobs:
             echo "ALREADY_VALIDATED_PRIVATE_COMMIT=$PRIVATE_COMMIT_SHA"
           else
             echo "PRIVATE_COMMIT_SHA=$PRIVATE_COMMIT_SHA"
-            echo "INSTALL=$INSTALL_RESULT BUILD=$BUILD_RESULT FULL_LINT=$LINT_RESULT SEO_SCOPED_LINT=$SEO_LINT_RESULT TESTS=$TEST_RESULT LIVE_MONITOR=${{ steps.seo-live-monitor.outcome }}"
+            echo "INSTALL=$INSTALL_RESULT BUILD=$BUILD_RESULT PRERENDER=$PRERENDER_RESULT FULL_LINT=$LINT_RESULT SEO_SCOPED_LINT=$SEO_LINT_RESULT TESTS=$TEST_RESULT LIVE_MONITOR=${{ steps.seo-live-monitor.outcome }}"
           fi
